@@ -498,6 +498,17 @@ button:disabled { cursor: default; opacity: 0.45; }
 }
 
 .range-note { color: var(--text-dim); font-size: .83rem; line-height: 1.5; margin-top: 10px; overflow-wrap: anywhere; }
+.daily-card { margin-top: 18px; border-color: #435027; }
+.daily-top, .daily-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.daily-top h2, .mode-label { color: var(--accent); margin: 0; }
+.mode-label, .daily-date { font-size: .75rem; letter-spacing: .06em; font-weight: 700; }
+.mode-label { text-align: center; padding-top: 10px; padding-bottom: 8px; }
+.daily-date { color: var(--text-dim); }
+.daily-intro { margin: 10px 0 16px; line-height: 1.45; }
+.daily-bottom strong, .daily-bottom span { display: block; }
+.daily-bottom span { margin-top: 4px; color: var(--text-dim); font-size: .82rem; }
+.share-card pre { margin-bottom: 14px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: .85rem; line-height: 1.5; }
+.results-score { font-size: clamp(42px, 13vw, 88px); }
 
 </style>
 </head>
@@ -590,6 +601,12 @@ button:disabled { cursor: default; opacity: 0.45; }
       </button>
     </div>
 
+    <section class="card daily-card" aria-labelledby="dailyHeading">
+      <div class="daily-top"><h2 id="dailyHeading">Daily challenge</h2><span class="daily-date mono" id="dailyDate"></span></div>
+      <p class="daily-intro" id="dailyToday"></p>
+      <div class="daily-bottom"><p><strong id="dailyStreak"></strong><span id="dailyNote"></span></p>
+        <button class="secondary-btn" id="dailyBtn" type="button">Play daily challenge</button></div>
+    </section>
     <div class="home-footer">
       <div class="mini-stat" id="homeBest" hidden>
         <span class="mini-stat-label">Default setup best</span>
@@ -605,6 +622,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 
   <!-- ============ DRILL ============ -->
   <section id="screen-drill" class="screen">
+    <p class="mode-label" id="drillMode">Practice</p>
     <div class="drill-top">
       <div class="timer-wrap">
         <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
@@ -648,12 +666,18 @@ button:disabled { cursor: default; opacity: 0.45; }
   <!-- ============ RESULTS ============ -->
   <section id="screen-results" class="screen" tabindex="-1" aria-label="Drill results">
     <div class="results-hero">
+      <p class="mode-label" id="resultMode">Practice results</p>
       <div class="results-score mono" id="finalScore">0</div>
       <div class="results-sub" id="finalScoreSub"></div>
       <div class="pb-badge" id="pbBadge" hidden>New personal best</div>
     </div>
 
     <div class="stat-cards" id="resultCards"></div>
+    <div class="card share-card">
+      <h2>Your score card</h2>
+      <pre id="sharePreview" aria-label="Score card preview"></pre>
+      <button class="secondary-btn" id="shareBtn" type="button">Copy score card</button>
+    </div>
 
     <div class="card" id="recommendCard" hidden>
       <h2>What to drill next</h2>
@@ -678,7 +702,6 @@ button:disabled { cursor: default; opacity: 0.45; }
 
     <div class="results-actions">
       <button class="start-btn" id="againBtn" type="button">Go again <span class="kbd-hint">Enter</span></button>
-      <button class="secondary-btn" id="shareBtn" type="button">Share score summary</button>
       <button class="ghost-btn" id="changeSetupBtn" type="button">Change setup</button>
     </div>
   </section>
@@ -972,11 +995,104 @@ button:disabled { cursor: default; opacity: 0.45; }
 
 </script>
 <script>
+/* Daily and result-card rules. Keep daily-v1 unchanged for reproducible sets. */
+(function (global) {
+  "use strict";
+  const DAY = 86400000;
+  const utcDay = (date = new Date()) => date.toISOString().slice(0, 10);
+  const dayNumber = (key) => Date.parse(key + "T00:00:00Z") / DAY;
+  const week = (day) => Math.floor((day + 3) / 7); // Monday is the first UTC day.
+  function randomFor(day) {
+    let seed = (dayNumber(day) ^ 0x51f15e) >>> 0;
+    return () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+  }
+  function questionSet(day, makeQuestion, size = 60) {
+    const random = randomFor(day);
+    const seen = new Set();
+    const questions = [];
+    while (questions.length < size) {
+      const q = makeQuestion(random);
+      const key = `${q.op}:${q.a}:${q.b}`;
+      if (!seen.has(key)) { seen.add(key); questions.push(q); }
+    }
+    return questions;
+  }
+  function streak(days, today) {
+    const now = dayNumber(today);
+    const played = new Set(days.map(dayNumber).filter((d) => Number.isInteger(d) && d <= now));
+    if (!played.size) return { count: 0, usedThisWeek: false };
+    const sorted = [...played].sort((a, b) => a - b);
+    const protectedWeeks = new Set();
+    let count = 1;
+    function cover(from, to) {
+      if (to - from > 1) return false; // At most two missing days, straddling a week.
+      const covered = new Set();
+      for (let d = from; d <= to; d++) {
+        const wk = week(d);
+        if (protectedWeeks.has(wk) || covered.has(wk)) return false;
+        covered.add(wk);
+      }
+      covered.forEach((wk) => protectedWeeks.add(wk));
+      return true;
+    }
+    for (let i = 1; i < sorted.length; i++) {
+      if (cover(sorted[i - 1] + 1, sorted[i] - 1)) count++;
+      else { count = 1; protectedWeeks.clear(); }
+    }
+    if (!cover(sorted.at(-1) + 1, now - 1)) count = 0; // Today is still open.
+    return { count, usedThisWeek: count > 0 && protectedWeeks.has(week(now)) };
+  }
+  function resultCard(session, labels, url) {
+    const firstTry = session.answers.filter((a) => a.correct && a.errors === 0).length;
+    const tries = session.answers.length;
+    const marks = session.answers.slice(0, 24).map((a) => a.correct && !a.errors ? "🟩" : a.correct ? "🟨" : "⬛");
+    const grid = [];
+    for (let i = 0; i < marks.length; i += 8) grid.push(marks.slice(i, i + 8).join(""));
+    const ranges = Object.entries(session.config.ops).filter(([, v]) => v.on).map(([op, v]) => {
+      const rest = op === "mul" ? " × 2–100" : op === "div" ? " divisors (quotients 2–100)" : "";
+      return `${labels[op]} ${v.min}–${v.max}${rest}`;
+    }).join(" · ");
+    return [
+      `QuantSprint ${session.dailyKey ? (session.dailyReplay ? "Daily replay" : "Daily") : "Practice"} · ${session.dailyKey || session.startedAt.slice(0, 10)} UTC`,
+      `${session.score}${session.dailyKey ? "/60" : ""} correct · ${session.elapsedSec}s of ${session.durationSec}s${session.endedEarly ? " · ended early" : ""} · ${tries ? Math.round(firstTry * 100 / tries) + "% first try" : "no attempts"}`,
+      ranges,
+      ...(grid.length ? ["", ...grid, tries > marks.length ? `First ${marks.length} of ${tries} questions` : "", "🟩 first try · 🟨 retry · ⬛ unsolved"] : []),
+      "", url,
+    ].filter((line, i, items) => line !== "" || items[i-1] !== "").join("\n");
+  }
+  global.QSDaily = { utcDay, questionSet, streak, resultCard };
+})(typeof window === "undefined" ? globalThis : window);
+
+</script>
+<script>
 /* QuantSprint app: screens, drill engine, storage. */
 (function () {
   "use strict";
 
   const A = window.QSAnalytics;
+  const D = window.QSDaily;
+  const APP_URL = "https://smural1.github.io/quantsprint/";
+  const DAILY_SIZE = 60;
+  let lastSession;
+  const DAILY_STORE = "quantsprint.daily.v1";
+  let dailyMemory = {};
+  function dailyResults() {
+    try { dailyMemory = { ...JSON.parse(localStorage.getItem(DAILY_STORE) || "{}"), ...dailyMemory }; } catch {}
+    return dailyMemory;
+  }
+  function rememberDaily(session) {
+    if (!session.dailyKey) return false;
+    const results = dailyResults();
+    if (Object.hasOwn(results, session.dailyKey)) return true;
+    if (!session.endedEarly) {
+      results[session.dailyKey] = session.score;
+      try { localStorage.setItem(DAILY_STORE, JSON.stringify(results)); } catch {}
+    }
+    return false;
+  }
   const STORE_KEY = "quantsprint.sessions.v1";
   let memorySessions = [];
   const OPS = ["add", "sub", "mul", "div"];
@@ -1089,31 +1205,31 @@ button:disabled { cursor: default; opacity: 0.45; }
   });
 
   /* ---------- question generation ---------- */
-  function randInt(min, max) {
-    return min + Math.floor(Math.random() * (max - min + 1));
+  function randInt(min, max, random) {
+    return min + Math.floor(random() * (max - min + 1));
   }
 
-  function makeQuestion(cfg) {
+  function makeQuestion(cfg, random = Math.random) {
     const active = OPS.filter((op) => cfg.ops[op].on);
-    const op = active[randInt(0, active.length - 1)];
+    const op = active[randInt(0, active.length - 1, random)];
     const { min, max } = cfg.ops[op];
     let a, b, answer;
     if (op === "add") {
-      a = randInt(min, max);
-      b = randInt(min, max);
+      a = randInt(min, max, random);
+      b = randInt(min, max, random);
       answer = a + b;
     } else if (op === "sub") {
-      a = randInt(min, max);
-      b = randInt(min, max);
+      a = randInt(min, max, random);
+      b = randInt(min, max, random);
       answer = a;
       a += b;
     } else if (op === "mul") {
-      a = randInt(min, max);
-      b = randInt(2, 100);
+      a = randInt(min, max, random);
+      b = randInt(2, 100, random);
       answer = a * b;
     } else {
-      b = randInt(min, max);          // divisor
-      answer = randInt(2, 100); // quotient
+      b = randInt(min, max, random);          // divisor
+      answer = randInt(2, 100, random); // quotient
       a = b * answer;                 // dividend
     }
     return { a, op, b, answer };
@@ -1137,11 +1253,15 @@ button:disabled { cursor: default; opacity: 0.45; }
     running: false,
   };
 
-  function startDrill(cfg) {
+  function startDrill(cfg, dailyKey = null) {
     if (drill.running || !cfg.valid || !cfg.anyOn) return;
     drill.startedAt = new Date().toISOString();
     drill.startedMs = performance.now();
     drill.cfg = cfg;
+    drill.dailyKey = dailyKey;
+    drill.questions = dailyKey ? D.questionSet(dailyKey, (random) => makeQuestion(ZETAMAC_DEFAULTS, random), DAILY_SIZE) : null;
+    $("drillMode").textContent = dailyKey ? "Daily challenge · " + dailyKey + " UTC" : "Practice";
+    $("endEarlyBtn").textContent = dailyKey ? "End daily attempt" : "End drill";
     drill.answers = [];
     drill.score = 0;
     drill.streak = 0;
@@ -1161,7 +1281,7 @@ button:disabled { cursor: default; opacity: 0.45; }
   }
 
   function nextQuestion() {
-    drill.current = makeQuestion(drill.cfg);
+    drill.current = drill.questions ? drill.questions[drill.score] : makeQuestion(drill.cfg);
     drill.errorsOnCurrent = 0;
     drill.questionStart = performance.now();
     const qEl = $("questionText");
@@ -1207,6 +1327,7 @@ button:disabled { cursor: default; opacity: 0.45; }
       drill.streak += 1;
       $("liveScore").textContent = String(drill.score);
       $("streakLine").textContent = drill.streak >= 5 ? drill.streak + " in a row" : "";
+      if (drill.questions && drill.score === drill.questions.length) { $("answerInput").value = ""; finishDrill(false); return; }
       nextQuestion();
     } else {
       drill.errorsOnCurrent += 1;
@@ -1239,11 +1360,13 @@ button:disabled { cursor: default; opacity: 0.45; }
       answers: drill.answers,
       score: drill.score,
       endedEarly,
-      elapsedSec: endedEarly ? Math.max(1, Math.round((performance.now() - drill.startedMs) / 1000)) : drill.cfg.durationSec,
+      dailyKey: drill.dailyKey,
+      elapsedSec: (endedEarly || (drill.questions && drill.score === drill.questions.length)) ? Math.max(1, Math.round((performance.now() - drill.startedMs) / 1000)) : drill.cfg.durationSec,
     };
 
     const sessions = loadSessions();
-    const comparableBest = bestForConfig(sessions, session);
+    session.dailyReplay = rememberDaily(session);
+    const comparableBest = session.dailyKey ? null : bestForConfig(sessions, session);
     session.isPersonalBest = !endedEarly && comparableBest !== null && session.score > comparableBest;
     sessions.push(session);
     saveSessions(sessions);
@@ -1259,7 +1382,7 @@ button:disabled { cursor: default; opacity: 0.45; }
     }).join(",");
     let best = null;
     for (const s of sessions) {
-      if (s.endedEarly || s.durationSec !== session.durationSec || key(s) !== key(session)) continue;
+      if (s.dailyKey || s.endedEarly || s.durationSec !== session.durationSec || key(s) !== key(session)) continue;
       if (best === null || s.score > best) best = s.score;
     }
     return best;
@@ -1272,7 +1395,11 @@ button:disabled { cursor: default; opacity: 0.45; }
     const accuracy = attempted ? correctCount / attempted : 0;
     const times = session.answers.filter((a) => a.correct).map((a) => a.timeMs);
 
-    $("finalScore").textContent = String(session.score);
+    lastSession = session;
+    $("sharePreview").textContent = D.resultCard(session, A.OP_LABEL, APP_URL);
+    $("resultMode").textContent = session.dailyKey ? `${session.dailyReplay ? "Daily replay" : "Daily challenge"} · ${session.dailyKey} UTC` : "Practice results";
+    $("againBtn").firstChild.textContent = session.dailyKey ? "Play today’s set again " : "Go again ";
+    $("finalScore").textContent = session.score + (session.dailyKey ? "/" + DAILY_SIZE : "");
     $("finalScoreSub").textContent =
       attempted + " question" + (attempted === 1 ? "" : "s") + " attempted in " + session.elapsedSec + "s" + (session.endedEarly ? " · ended early" : "");
     $("pbBadge").hidden = !session.isPersonalBest || sessions.length < 2;
@@ -1319,7 +1446,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 
   function renderOpTable(table, groups) {
     groups.sort((x, y) => x.label.localeCompare(y.label));
-    let html = "<tr><th></th><th class='num'>Solved</th><th class='num'>Accuracy</th><th class='num'>Median time</th></tr>";
+    let html = "<tr><th></th><th class='num'>First try</th><th class='num'>Accuracy</th><th class='num'>Median time</th></tr>";
     for (const g of groups) {
       const pct = g.total ? Math.round(g.accuracy * 100) : 0;
       const cls = pct >= 90 ? "good" : pct >= 70 ? "mid" : "bad";
@@ -1331,23 +1458,24 @@ button:disabled { cursor: default; opacity: 0.45; }
   }
 
   $("shareBtn").addEventListener("click", async () => {
-    const score = $("finalScore").textContent;
-    const sub = $("finalScoreSub").textContent;
-    const acc = $("resultCards").querySelector(".sc-value");
-    const text = "QuantSprint: scored " + score + " (" + sub + ", accuracy " + (acc ? acc.textContent : "-") + ").";
+    const text = $("sharePreview").textContent;
     try {
-      if (navigator.share) {
-        await navigator.share({ text });
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
-        toast("Score copied to clipboard");
-      } else window.prompt("Copy your score summary:", text);
-    } catch (e) {
-      if (e.name !== "AbortError") window.prompt("Copy your score summary:", text);
+      await navigator.clipboard.writeText(text);
+      toast("Score card copied");
+    } catch {
+      window.prompt("Copy your score card:", text);
     }
   });
 
-  $("againBtn").addEventListener("click", () => startDrill(readConfig()));
+  function startDaily() {
+    startDrill({ ...ZETAMAC_DEFAULTS, valid: true, anyOn: true }, D.utcDay());
+  }
+  function goAgain() {
+    if (lastSession?.dailyKey) startDaily();
+    else startDrill(readConfig());
+  }
+  $("dailyBtn").addEventListener("click", startDaily);
+  $("againBtn").addEventListener("click", goAgain);
   $("changeSetupBtn").addEventListener("click", () => showScreen("home"));
 
   /* ---------- stats screen ---------- */
@@ -1373,7 +1501,7 @@ button:disabled { cursor: default; opacity: 0.45; }
       '<div class="stat-card"><div class="sc-label">' + c.label + '</div><div class="sc-value ' + (c.cls || "") + '">' + c.value + "</div></div>"
     ).join("");
 
-    const completedDefaults = sessions.filter((s) => !s.endedEarly && s.durationSec === 120 && OPS.every((op) => {
+    const completedDefaults = sessions.filter((s) => !s.dailyKey && !s.endedEarly && s.durationSec === 120 && OPS.every((op) => {
       const x = s.config.ops[op], y = ZETAMAC_DEFAULTS.ops[op];
       return x.on && x.min === y.min && x.max === y.max;
     }));
@@ -1410,9 +1538,10 @@ button:disabled { cursor: default; opacity: 0.45; }
   }
 
   $("clearStatsBtn").addEventListener("click", () => {
-    if (window.confirm("Delete every saved session? This cannot be undone.")) {
-      try { localStorage.removeItem(STORE_KEY); } catch {}
+    if (window.confirm("Delete all saved sessions and your daily streak? This cannot be undone.")) {
+      try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(DAILY_STORE); } catch {}
       memorySessions = [];
+      dailyMemory = {};
       renderStats();
       renderHomeMeta();
       toast("Stats cleared");
@@ -1422,6 +1551,15 @@ button:disabled { cursor: default; opacity: 0.45; }
   /* ---------- home meta ---------- */
   function renderHomeMeta() {
     const sessions = loadSessions();
+    const today = D.utcDay();
+    const completed = dailyResults();
+    const todayRun = Object.hasOwn(completed, today);
+    const run = D.streak(Object.keys(completed), today);
+    $("dailyDate").textContent = today + " UTC";
+    $("dailyStreak").textContent = run.count + (run.count === 1 ? " day" : " days") + " in your streak";
+    $("dailyNote").textContent = run.usedThisWeek ? "Your missed day for this UTC week is covered." : "One missed day per Monday–Sunday UTC week can be covered.";
+    $("dailyToday").textContent = todayRun ? `Today’s first result: ${completed[today]}/${DAILY_SIZE}. Replays don’t change it.` : "Same 60 questions for everyone. Solve as many as you can in two minutes.";
+    $("dailyBtn").textContent = todayRun ? "Replay today’s set" : "Play daily challenge";
     $("homeSessions").hidden = sessions.length === 0;
     $("homeBest").hidden = sessions.length === 0;
     if (!sessions.length) return;
@@ -1474,7 +1612,7 @@ button:disabled { cursor: default; opacity: 0.45; }
     const tag = (e.target.tagName || "").toLowerCase();
     if (e.defaultPrevented || ["input", "button", "a", "textarea", "select"].includes(tag)) return;
     if (onHome) { e.preventDefault(); tryStart(); }
-    else if (onResults) { e.preventDefault(); startDrill(readConfig()); }
+    else if (onResults) { e.preventDefault(); goAgain(); }
   });
 
   function tryStart() {
@@ -1491,6 +1629,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 
   applyConfig(ZETAMAC_DEFAULTS);
   renderHomeMeta();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && screens.home.classList.contains("active")) renderHomeMeta(); });
 })();
 
 </script>
