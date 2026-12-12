@@ -2,6 +2,10 @@
 
 A free mental arithmetic trainer for quant interview prep. The drill gives you a score; the review shows which operations and number sizes slowed you down and suggests what to practise next.
 
+[Launch QuantSprint](https://smural1.github.io/quantsprint/)
+
+<img src="3-mobile-drill.png" width="310" alt="QuantSprint on a phone, showing the timer, arithmetic question and number keypad">
+
 ## How to train
 
 1. Pick operations, ranges and a duration, or use the two-minute Zetamac defaults.
