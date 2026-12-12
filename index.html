@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>QuantSprint - mental arithmetic, measured</title>
+<meta name="description" content="Zetamac-style arithmetic drills for quant trading interviews, with analytics to help you decide what to practice next. Free, no signup.">
+<meta property="og:title" content="QuantSprint">
+<meta property="og:description" content="Mental arithmetic drills with weakness analytics. Built for quant interview prep.">
+<meta name="theme-color" content="#0b0e14">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>&#9889;</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+/* QuantSprint styles */
+:root {
+  --bg: #0b0e14;
+  --bg-raised: #12161f;
+  --bg-card: #151a26;
+  --border: #232a3a;
+  --text: #eef1f6;
+  --text-dim: #8b94a7;
+  --accent: #c9f24e;
+  --accent-dim: #9fc42e;
+  --danger: #ff5c6c;
+  --good: #4ef2a4;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.accent { color: var(--accent); }
+
+button { font-family: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- header ---------- */
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+}
+.brand {
+  background: none;
+  border: none;
+  color: var(--text);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-mark { color: var(--accent); }
+.header-nav { display: flex; gap: 4px; }
+.nav-link {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.nav-link:hover { color: var(--text); background: var(--bg-raised); }
+
+/* ---------- layout ---------- */
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 8px 20px 48px;
+}
+.screen { display: none; }
+.screen.active { display: block; animation: fadeIn 0.25s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-top: 16px;
+}
+.card h2 {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  margin-bottom: 14px;
+}
+
+/* ---------- home ---------- */
+.hero { padding: 28px 0 8px; }
+.hero h1 {
+  font-size: clamp(34px, 7vw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.lede {
+  color: var(--text-dim);
+  font-size: 16px;
+  line-height: 1.55;
+  margin-top: 14px;
+  max-width: 52ch;
+}
+
+.config-card { margin-top: 24px; }
+.config-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.config-head h2 { margin-bottom: 0; }
+.chip {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.chip:hover { color: var(--accent); border-color: var(--accent-dim); }
+
+.op-grid { display: flex; flex-direction: column; gap: 6px; }
+.op-row {
+  display: grid;
+  grid-template-columns: 22px 30px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-raised);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.op-row:has(input[type="checkbox"]:checked) { border-color: var(--border); }
+.op-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.op-symbol {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: center;
+}
+.op-name { font-weight: 600; font-size: 15px; }
+.range-inputs { display: flex; align-items: center; gap: 6px; }
+.range-inputs input {
+  width: 64px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: center;
+}
+.range-sep { color: var(--text-dim); font-size: 12px; }
+
+.duration-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+}
+.duration-label { color: var(--text-dim); font-size: 13px; font-weight: 600; }
+.duration-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.duration-pills button {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 999px;
+}
+.duration-pills button.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #10130a;
+}
+
+.config-error { color: var(--danger); font-size: 13px; margin-top: 12px; }
+
+.start-btn {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  background: var(--accent);
+  color: #10130a;
+  border: none;
+  font-size: 17px;
+  font-weight: 800;
+  padding: 15px 20px;
+  border-radius: 12px;
+  letter-spacing: -0.01em;
+  transition: transform 0.06s ease, filter 0.15s ease;
+}
+.start-btn:hover { filter: brightness(1.06); }
+.start-btn:active { transform: scale(0.985); }
+.kbd-hint {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(0,0,0,0.18);
+  padding: 3px 7px;
+  border-radius: 5px;
+  margin-left: 8px;
+  vertical-align: 2px;
+}
+
+.home-footer { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 18px; align-items: baseline; }
+.mini-stat { display: flex; flex-direction: column; gap: 2px; }
+.mini-stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); font-weight: 700; }
+.mini-stat-value { font-family: var(--mono); font-size: 20px; font-weight: 800; color: var(--accent); }
+.privacy-note { color: var(--text-dim); font-size: 12px; margin-left: auto; }
+
+/* ---------- drill ---------- */
+.drill-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 12px;
+}
+.timer-wrap { flex: 1; display: flex; align-items: center; gap: 12px; }
+.timer-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--bg-raised);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.timer-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.2s linear;
+}
+.timer-fill.low { background: var(--danger); }
+.timer-text { font-size: 15px; font-weight: 700; color: var(--text-dim); min-width: 44px; text-align: right; }
+.drill-score { display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+.drill-score .mono { font-size: 26px; font-weight: 800; }
+.drill-score-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); font-weight: 700; }
+
+.question-zone {
+  text-align: center;
+  padding: 48px 0 24px;
+  user-select: none;
+}
+.question {
+  font-size: clamp(44px, 12vw, 76px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  min-height: 1.2em;
+}
+.question.pop { animation: pop 0.12s ease; }
+@keyframes pop { 0% { transform: scale(0.96); opacity: 0.6; } 100% { transform: none; opacity: 1; } }
+
+.answer-row { margin-top: 20px; display: flex; justify-content: center; }
+.answer-input {
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid var(--border);
+  color: var(--accent);
+  font-size: clamp(36px, 9vw, 56px);
+  font-weight: 800;
+  text-align: center;
+  width: min(280px, 70vw);
+  padding: 4px 0;
+  caret-color: var(--accent);
+}
+.answer-input:focus { outline: none; border-bottom-color: var(--accent); }
+.answer-input::placeholder { color: var(--border); }
+.answer-input.shake { animation: shake 0.25s ease; border-bottom-color: var(--danger); }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-7px); }
+  75% { transform: translateX(7px); }
+}
+
+.streak-line {
+  margin-top: 18px;
+  min-height: 22px;
+  color: var(--good);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-width: 320px;
+  margin: 8px auto 0;
+}
+.numpad button {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+  padding: 14px 0;
+  border-radius: 12px;
+  touch-action: manipulation;
+}
+.numpad button:active { background: var(--bg-raised); transform: scale(0.96); }
+
+.end-btn {
+  display: block;
+  margin: 28px auto 0;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.end-btn:hover { color: var(--danger); }
+
+/* ---------- results ---------- */
+.results-hero { text-align: center; padding: 32px 0 8px; }
+.results-score { font-size: clamp(56px, 16vw, 96px); font-weight: 800; line-height: 1; }
+.results-sub { color: var(--text-dim); font-size: 15px; margin-top: 10px; }
+.pb-badge {
+  display: inline-block;
+  margin-top: 14px;
+  background: var(--accent);
+  color: #10130a;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 14px;
+  border-radius: 999px;
+  animation: pop 0.3s ease;
+}
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.stat-card .sc-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); font-weight: 700; }
+.stat-card .sc-value { font-family: var(--mono); font-size: 24px; font-weight: 800; margin-top: 6px; }
+.stat-card .sc-value.good { color: var(--good); }
+.stat-card .sc-value.bad { color: var(--danger); }
+
+.breakdown-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.breakdown-table th {
+  text-align: left;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  padding: 6px 8px 10px;
+}
+.breakdown-table th.num, .breakdown-table td.num { text-align: right; font-family: var(--mono); }
+.breakdown-table td { padding: 8px; border-top: 1px solid var(--border); }
+.accuracy-cell { font-weight: 700; }
+.accuracy-cell.good { color: var(--good); }
+.accuracy-cell.mid { color: var(--accent); }
+.accuracy-cell.bad { color: var(--danger); }
+
+.slow-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.slow-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg-raised);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-family: var(--mono);
+  font-size: 15px;
+}
+.slow-list .slow-time { color: var(--danger); font-weight: 700; }
+.slow-list .slow-missed { color: var(--text-dim); font-size: 12px; }
+
+.results-actions { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+.secondary-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 13px 20px;
+  border-radius: 12px;
+}
+.secondary-btn:hover { border-color: var(--accent-dim); color: var(--accent); }
+.ghost-btn {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px;
+}
+.ghost-btn:hover { color: var(--text); }
+.ghost-btn.danger:hover { color: var(--danger); }
+.ghost-btn.danger { display: block; margin: 24px auto 0; }
+
+/* ---------- stats ---------- */
+.page-title { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; padding-top: 20px; }
+.empty-state { text-align: center; padding: 48px 0; color: var(--text-dim); }
+.empty-state .start-btn { max-width: 320px; margin: 20px auto 0; }
+canvas { width: 100%; display: block; }
+
+/* ---------- footer / toast ---------- */
+.site-footer {
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 12px;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  animation: fadeIn 0.2s ease;
+  z-index: 50;
+}
+
+/* ---------- mobile ---------- */
+@media (max-width: 560px) {
+  .op-row { grid-template-columns: 22px 26px 1fr; }
+  .range-inputs { grid-column: 1 / -1; justify-content: flex-end; }
+  .privacy-note { margin-left: 0; }
+  .question-zone { padding: 32px 0 16px; }
+  .kbd-hint { display: none; }
+}
+
+/* Keep controls readable without loading remote fonts. */
+.answer-hint { color: var(--text-dim); font-size: 0.84rem; margin-top: 12px; }
+button:disabled { cursor: default; opacity: 0.45; }
+.range-inputs input { font-size: 16px; }
+.question { font-size: clamp(1.9rem, 8vw, 4.75rem); overflow-wrap: anywhere; }
+.numpad [data-key="submit"] { font-family: var(--sans); font-size: 1rem; }
+.screen:focus { outline: none; }
+@media (max-width: 400px) {
+  main { padding-inline: 12px; }
+  .card { padding: 14px; }
+  .op-row { grid-template-columns: 18px 22px minmax(0,1fr); gap: 6px; }
+  .range-inputs input { min-height: 38px; }
+  .breakdown-table th, .breakdown-table td { padding-inline: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+.range-note { color: var(--text-dim); font-size: .83rem; line-height: 1.5; margin-top: 10px; overflow-wrap: anywhere; }
+
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <button class="brand" id="brandHome" type="button">
+    <span class="brand-mark">&#9889;</span> QuantSprint
+  </button>
+  <nav class="header-nav">
+    <button class="nav-link" id="navStats" type="button">Stats</button>
+    <a class="nav-link" href="https://github.com/smural1/quantsprint" target="_blank" rel="noopener" id="repoLink">GitHub</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ============ HOME / CONFIG ============ -->
+  <section id="screen-home" class="screen active" tabindex="-1">
+    <div class="hero">
+      <h1>Train your<br><span class="accent">mental maths.</span></h1>
+      <p class="lede">Zetamac-style arithmetic drills for trading interviews, with analytics
+      that show which operations and number sizes slow you down.</p>
+    </div>
+
+    <div class="card config-card">
+      <div class="config-head">
+        <h2>Set your drill</h2>
+        <button class="chip" id="presetZetamac" type="button" title="Load Zetamac default settings">Zetamac defaults</button>
+      </div>
+
+      <div class="op-grid" id="opGrid">
+        <div class="op-row">
+          <input type="checkbox" aria-label="Addition" data-op="add" checked>
+          <span class="op-symbol">+</span>
+          <span class="op-name">Addition</span>
+          <span class="range-inputs">
+            <input type="number" data-op="add" data-bound="min" value="2" min="0" max="9999" aria-label="Addition minimum">
+            <span class="range-sep">to</span>
+            <input type="number" data-op="add" data-bound="max" value="100" min="1" max="99999" aria-label="Addition maximum">
+          </span>
+        </div>
+        <div class="op-row">
+          <input type="checkbox" aria-label="Subtraction" data-op="sub" checked>
+          <span class="op-symbol">&minus;</span>
+          <span class="op-name">Subtraction</span>
+          <span class="range-inputs">
+            <input type="number" data-op="sub" data-bound="min" value="2" min="0" max="9999" aria-label="Subtraction minimum">
+            <span class="range-sep">to</span>
+            <input type="number" data-op="sub" data-bound="max" value="100" min="1" max="99999" aria-label="Subtraction maximum">
+          </span>
+        </div>
+        <div class="op-row">
+          <input type="checkbox" aria-label="Multiplication" data-op="mul" checked>
+          <span class="op-symbol">&times;</span>
+          <span class="op-name">Multiplication</span>
+          <span class="range-inputs">
+            <input type="number" data-op="mul" data-bound="min" value="2" min="0" max="999" aria-label="Multiplication minimum">
+            <span class="range-sep">to</span>
+            <input type="number" data-op="mul" data-bound="max" value="12" min="1" max="9999" aria-label="Multiplication maximum">
+          </span>
+        </div>
+        <div class="op-row">
+          <input type="checkbox" aria-label="Division" data-op="div" checked>
+          <span class="op-symbol">&divide;</span>
+          <span class="op-name">Division</span>
+          <span class="range-inputs">
+            <input type="number" data-op="div" data-bound="min" value="2" min="1" max="999" aria-label="Division minimum">
+            <span class="range-sep">to</span>
+            <input type="number" data-op="div" data-bound="max" value="12" min="1" max="9999" aria-label="Division maximum">
+          </span>
+        </div>
+      </div>
+
+      <p class="range-note">Multiplication sets the first factor; division sets the divisor. The second factor or quotient is always 2 to 100. Subtraction reverses addition.</p>
+      <div class="duration-row">
+        <span class="duration-label">Duration</span>
+        <div class="duration-pills" id="durationPills">
+          <button type="button" data-dur="30">30s</button>
+          <button type="button" data-dur="60">60s</button>
+          <button type="button" data-dur="120" class="selected">120s</button>
+          <button type="button" data-dur="300">5 min</button>
+        </div>
+      </div>
+
+      <p class="config-error" id="configError" role="alert" hidden>Pick an operation and enter whole numbers in the allowed ranges. Minimum must not exceed maximum.</p>
+
+      <button class="start-btn" id="startBtn" type="button">
+        Start drill <span class="kbd-hint">Enter</span>
+      </button>
+    </div>
+
+    <div class="home-footer">
+      <div class="mini-stat" id="homeBest" hidden>
+        <span class="mini-stat-label">Default setup best</span>
+        <span class="mini-stat-value" id="homeBestValue"></span>
+      </div>
+      <div class="mini-stat" id="homeSessions" hidden>
+        <span class="mini-stat-label">Sessions</span>
+        <span class="mini-stat-value" id="homeSessionsValue"></span>
+      </div>
+      <p class="privacy-note">No signup. Your stats never leave this browser.</p>
+    </div>
+  </section>
+
+  <!-- ============ DRILL ============ -->
+  <section id="screen-drill" class="screen">
+    <div class="drill-top">
+      <div class="timer-wrap">
+        <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+        <span class="timer-text mono" id="timerText">2:00</span>
+      </div>
+      <div class="drill-score">
+        <span class="mono" id="liveScore">0</span>
+        <span class="drill-score-label">score</span>
+      </div>
+    </div>
+
+    <div class="question-zone">
+      <div class="question mono" id="questionText" aria-live="polite" aria-atomic="true">7 &times; 8</div>
+      <div class="answer-row">
+        <input id="answerInput" class="answer-input mono" type="text" inputmode="numeric"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+               placeholder="?" aria-label="Your answer">
+      </div>
+      <p class="answer-hint">Correct answers advance automatically. Press Enter or Check to submit.</p>
+      <div class="streak-line" id="streakLine" role="status"></div>
+    </div>
+
+    <div class="numpad" id="numpad" hidden>
+      <button type="button" data-key="1">1</button>
+      <button type="button" data-key="2">2</button>
+      <button type="button" data-key="3">3</button>
+      <button type="button" data-key="4">4</button>
+      <button type="button" data-key="5">5</button>
+      <button type="button" data-key="6">6</button>
+      <button type="button" data-key="7">7</button>
+      <button type="button" data-key="8">8</button>
+      <button type="button" data-key="9">9</button>
+      <button type="button" data-key="back" aria-label="Backspace">&#9003;</button>
+      <button type="button" data-key="0">0</button>
+      <button type="button" data-key="submit" aria-label="Check answer">Check</button>
+    </div>
+
+    <button class="end-btn" id="endEarlyBtn" type="button">End drill</button>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section id="screen-results" class="screen" tabindex="-1" aria-label="Drill results">
+    <div class="results-hero">
+      <div class="results-score mono" id="finalScore">0</div>
+      <div class="results-sub" id="finalScoreSub"></div>
+      <div class="pb-badge" id="pbBadge" hidden>New personal best</div>
+    </div>
+
+    <div class="stat-cards" id="resultCards"></div>
+
+    <div class="card" id="recommendCard" hidden>
+      <h2>What to drill next</h2>
+      <p id="recommendText"></p>
+      <button class="secondary-btn" id="recommendStart" type="button">Start that drill</button>
+    </div>
+
+    <div class="card">
+      <h2>By operation</h2>
+      <table class="breakdown-table" id="opBreakdown"></table>
+    </div>
+
+    <div class="card" id="bandCard" hidden>
+      <h2>By size of numbers</h2>
+      <table class="breakdown-table" id="bandBreakdown"></table>
+    </div>
+
+    <div class="card" id="slowCard" hidden>
+      <h2>Slowest questions</h2>
+      <ul class="slow-list" id="slowList"></ul>
+    </div>
+
+    <div class="results-actions">
+      <button class="start-btn" id="againBtn" type="button">Go again <span class="kbd-hint">Enter</span></button>
+      <button class="secondary-btn" id="shareBtn" type="button">Share score summary</button>
+      <button class="ghost-btn" id="changeSetupBtn" type="button">Change setup</button>
+    </div>
+  </section>
+
+  <!-- ============ STATS ============ -->
+  <section id="screen-stats" class="screen" tabindex="-1" aria-label="Your stats">
+    <h1 class="page-title">Your stats</h1>
+
+    <div id="statsEmpty" class="empty-state" hidden>
+      <p>No sessions yet. Run a drill and this page turns into your training log.</p>
+      <button class="start-btn" id="emptyStartBtn" type="button">Start your first drill</button>
+    </div>
+
+    <div id="statsContent" hidden>
+      <div class="stat-cards" id="statsCards"></div>
+
+      <div class="card">
+        <h2>Default setup score history</h2>
+        <canvas id="historyChart" height="160" aria-hidden="true"></canvas>
+        <p id="historyText" class="range-note" aria-label="Default setup scores from oldest to newest"></p>
+      </div>
+
+      <div class="card">
+        <h2>Accuracy by operation</h2>
+        <canvas id="opChart" height="160" aria-hidden="true"></canvas>
+        <table class="breakdown-table" id="opStatsTable" aria-label="Accuracy by operation"></table>
+      </div>
+
+      <div class="card" id="weakCard">
+        <h2>Weak spots</h2>
+        <table class="breakdown-table" id="weakTable"></table>
+      </div>
+
+      <div class="card">
+        <h2>Recent sessions</h2>
+        <table class="breakdown-table" id="sessionTable"></table>
+      </div>
+
+      <button class="ghost-btn danger" id="clearStatsBtn" type="button">Clear all stats</button>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <span>Built for interview prep. Free, with no signup or in-app tracking.</span>
+</footer>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+/* QuantSprint analytics: aggregation, weakness detection, charts. */
+(function (global) {
+  "use strict";
+
+  const OP_LABEL = { add: "+", sub: "\u2212", mul: "\u00D7", div: "\u00F7" };
+  const OP_NAME = { add: "Addition", sub: "Subtraction", mul: "Multiplication", div: "Division" };
+
+  function digits(n) {
+    return String(Math.abs(Math.trunc(n))).length;
+  }
+
+  function bandKeyOf(ans) {
+    return ans.op + ":" + digits(ans.a) + "x" + digits(ans.b);
+  }
+
+  function bandLabelOf(ans) {
+    return OP_NAME[ans.op] + " " + digits(ans.a) + "-digit " + OP_LABEL[ans.op] + " " + digits(ans.b) + "-digit";
+  }
+
+  function median(values) {
+    if (!values.length) return 0;
+    const s = values.slice().sort((x, y) => x - y);
+    const mid = s.length >> 1;
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  }
+
+  function mean(values) {
+    return values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+  }
+
+  function fmtTime(ms) {
+    return (ms / 1000).toFixed(1) + "s";
+  }
+
+  /* Group answers by a key function and compute stats for each group. */
+  function groupStats(answers, keyFn, labelFn) {
+    const groups = new Map();
+    for (const ans of answers) {
+      const key = keyFn(ans);
+      if (!groups.has(key)) groups.set(key, { key, label: labelFn ? labelFn(ans) : key, total: 0, correct: 0, times: [], errors: 0 });
+      const g = groups.get(key);
+      g.total += 1;
+      if (ans.correct) {
+        if (!ans.errors) g.correct += 1;
+        g.times.push(ans.timeMs);
+      }
+      g.errors += ans.errors || 0;
+    }
+    for (const g of groups.values()) {
+      g.accuracy = g.total ? g.correct / g.total : 0;
+      g.medianTime = g.times.length ? median(g.times) : null;
+      g.avgTime = g.times.length ? mean(g.times) : null;
+    }
+    return Array.from(groups.values());
+  }
+
+  /*
+   * Weakness score: blends miss rate with slowness relative to the user's own
+   * overall median speed. Higher is weaker. Groups need a minimum sample to rank.
+   */
+  function weaknessRanked(groups, overallMedianMs, minSample) {
+    const scored = groups
+      .filter((g) => g.total >= minSample)
+      .map((g) => {
+        const missRate = 1 - g.accuracy;
+        const slowRatio = g.medianTime && overallMedianMs ? g.medianTime / overallMedianMs : 1;
+        const slowPenalty = Math.max(0, slowRatio - 1); // only penalise slower than own median
+        g.weakness = missRate * 2 + slowPenalty;
+        return g;
+      });
+    return scored.sort((a, b) => b.weakness - a.weakness);
+  }
+
+  /* Flatten all answers from a set of sessions. */
+  function allAnswers(sessions) {
+    const out = [];
+    for (const s of sessions) for (const a of s.answers) out.push(a);
+    return out;
+  }
+
+  function overallMedianTime(sessions) {
+    return median(allAnswers(sessions).filter((a) => a.correct).map((a) => a.timeMs));
+  }
+
+  /*
+   * Recommendation: weakest band with enough data, falling back to weakest
+   * operation. Returns { text, configPatch } or null.
+   */
+  function recommend(sessions) {
+    const answers = allAnswers(sessions);
+    if (answers.length < 8) return null;
+    const overall = median(answers.filter((a) => a.correct).map((a) => a.timeMs));
+
+    const bands = weaknessRanked(groupStats(answers, bandKeyOf, bandLabelOf), overall, 4);
+    if (bands.length && bands[0].weakness > 0.05) {
+      const top = bands[0];
+      const opKey = top.key.split(":")[0];
+      return {
+        text: "Your weakest pattern is " + top.label +
+              ": " + Math.round(top.accuracy * 100) + "% accurate" +
+              (top.medianTime ? ", median " + fmtTime(top.medianTime) + " per answer" : "") +
+              ". Try a 60s drill on that operation.",
+        op: opKey,
+        band: top,
+      };
+    }
+    const ops = weaknessRanked(groupStats(answers, (a) => a.op, (a) => OP_NAME[a.op]), overall, 3);
+    if (ops.length && ops[0].weakness > 0.05) {
+      const top = ops[0];
+      return {
+        text: OP_NAME[top.key] + " is costing you the most: " + Math.round(top.accuracy * 100) +
+              "% accurate" + (top.medianTime ? ", median " + fmtTime(top.medianTime) : "") +
+              ". Run a " + OP_NAME[top.key].toLowerCase() + "-only drill next.",
+        op: top.key,
+        band: null,
+      };
+    }
+    return {
+      text: "No clear weakness yet. Push the pace: shorten the duration or widen the number ranges.",
+      op: null,
+      band: null,
+    };
+  }
+
+  /* ---------- charts (plain canvas, no dependencies) ---------- */
+
+  function setupCanvas(canvas) {
+    const dpr = global.devicePixelRatio || 1;
+    const cssWidth = canvas.clientWidth || 600;
+    const cssHeight = canvas.getAttribute("height") ? parseInt(canvas.getAttribute("height"), 10) : 160;
+    canvas.width = cssWidth * dpr;
+    canvas.height = cssHeight * dpr;
+    canvas.style.height = cssHeight + "px";
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    return { ctx, w: cssWidth, h: cssHeight };
+  }
+
+  const CHART_COLORS = {
+    line: "#c9f24e",
+    grid: "#232a3a",
+    text: "#8b94a7",
+    good: "#4ef2a4",
+    mid: "#c9f24e",
+    bad: "#ff5c6c",
+  };
+
+  function drawHistory(canvas, sessions) {
+    const { ctx, w, h } = setupCanvas(canvas);
+    const pts = sessions.slice(-30).map((s) => s.score);
+    if (!pts.length) return;
+    const pad = { l: 34, r: 10, t: 12, b: 24 };
+    const iw = w - pad.l - pad.r;
+    const ih = h - pad.t - pad.b;
+    const max = Math.max(...pts, 1);
+    const min = Math.min(...pts, 0);
+    const span = Math.max(max - min, 1);
+
+    ctx.strokeStyle = CHART_COLORS.grid;
+    ctx.fillStyle = CHART_COLORS.text;
+    ctx.font = "10px Inter, sans-serif";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 3; i++) {
+      const y = pad.t + (ih * i) / 3;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, y);
+      ctx.lineTo(w - pad.r, y);
+      ctx.stroke();
+      const val = Math.round(max - (span * i) / 3);
+      ctx.textAlign = "right";
+      ctx.fillText(String(val), pad.l - 6, y + 3);
+    }
+
+    const x = (i) => pad.l + (pts.length === 1 ? iw / 2 : (iw * i) / (pts.length - 1));
+    const y = (v) => pad.t + ih - ((v - min) / span) * ih;
+
+    ctx.strokeStyle = CHART_COLORS.line;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    pts.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v))));
+    ctx.stroke();
+
+    ctx.fillStyle = CHART_COLORS.line;
+    pts.forEach((v, i) => {
+      ctx.beginPath();
+      ctx.arc(x(i), y(v), 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = CHART_COLORS.text;
+    ctx.textAlign = "left";
+    ctx.fillText(pts.length + " session" + (pts.length === 1 ? "" : "s") + ", newest on the right", pad.l, h - 8);
+  }
+
+  function drawOpBars(canvas, opStats) {
+    const { ctx, w, h } = setupCanvas(canvas);
+    if (!opStats.length) return;
+    const pad = { l: 10, r: 10, t: 16, b: 30 };
+    const iw = w - pad.l - pad.r;
+    const ih = h - pad.t - pad.b;
+    const barGap = 18;
+    const barW = Math.min(64, (iw - barGap * (opStats.length - 1)) / opStats.length);
+    const totalW = barW * opStats.length + barGap * (opStats.length - 1);
+    const x0 = pad.l + (iw - totalW) / 2;
+
+    ctx.font = "11px Inter, sans-serif";
+    opStats.forEach((g, i) => {
+      const x = x0 + i * (barW + barGap);
+      const bh = Math.max(2, ih * g.accuracy);
+      const y = pad.t + ih - bh;
+      ctx.fillStyle = g.accuracy >= 0.9 ? CHART_COLORS.good : g.accuracy >= 0.7 ? CHART_COLORS.mid : CHART_COLORS.bad;
+      ctx.beginPath();
+      ctx.rect(x, y, barW, bh);
+      ctx.fill();
+      ctx.fillStyle = CHART_COLORS.text;
+      ctx.textAlign = "center";
+      ctx.fillText(Math.round(g.accuracy * 100) + "%", x + barW / 2, y - 5);
+      ctx.fillText(OP_LABEL[g.key] + " " + (OP_NAME[g.key] || ""), x + barW / 2, h - 8);
+    });
+  }
+
+  global.QSAnalytics = {
+    OP_LABEL,
+    OP_NAME,
+    bandKeyOf,
+    bandLabelOf,
+    median,
+    mean,
+    fmtTime,
+    groupStats,
+    weaknessRanked,
+    allAnswers,
+    overallMedianTime,
+    recommend,
+    drawHistory,
+    drawOpBars,
+  };
+})(window);
+
+</script>
+<script>
+/* QuantSprint app: screens, drill engine, storage. */
+(function () {
+  "use strict";
+
+  const A = window.QSAnalytics;
+  const STORE_KEY = "quantsprint.sessions.v1";
+  let memorySessions = [];
+  const OPS = ["add", "sub", "mul", "div"];
+
+  /* ---------- storage ---------- */
+  function loadSessions() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      const data = raw ? JSON.parse(raw) : [];
+      if (!raw) return memorySessions;
+      return Array.isArray(data) ? data.filter(validSession) : memorySessions;
+    } catch (e) {
+      return memorySessions;
+    }
+  }
+  function validSession(s) {
+    return s && typeof s.startedAt === "string" && Number.isSafeInteger(s.score) && Number.isFinite(s.durationSec) && OPS.every((op) => {
+      const cfg = s.config?.ops?.[op];
+      return cfg && typeof cfg.on === "boolean" && Number.isSafeInteger(cfg.min) && Number.isSafeInteger(cfg.max);
+    }) && Array.isArray(s.answers) && s.answers.every((a) => a && OPS.includes(a.op) && [a.a, a.b, a.answer, a.errors, a.timeMs].every(Number.isFinite));
+  }
+  function saveSessions(sessions) {
+    memorySessions = sessions.slice(-500);
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(memorySessions));
+    } catch (e) {
+      toast("Storage unavailable. This run is saved for this tab only.");
+    }
+  }
+
+  /* ---------- dom helpers ---------- */
+  const $ = (id) => document.getElementById(id);
+  const screens = {
+    home: $("screen-home"),
+    drill: $("screen-drill"),
+    results: $("screen-results"),
+    stats: $("screen-stats"),
+  };
+  function showScreen(name) {
+    for (const key of Object.keys(screens)) screens[key].classList.toggle("active", key === name);
+    window.scrollTo(0, 0);
+    if (name !== "drill") screens[name].focus({ preventScroll: true });
+    if (name === "stats") renderStats();
+    if (name === "home") renderHomeMeta();
+  }
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { el.hidden = true; }, 2200);
+  }
+
+  const isTouch = window.matchMedia("(pointer: coarse)").matches;
+
+  /* ---------- config ---------- */
+  function readConfig() {
+    const ops = {};
+    let anyOn = false;
+    let valid = true;
+    for (const op of OPS) {
+      const on = document.querySelector('input[type="checkbox"][data-op="' + op + '"]').checked;
+      const fields = [...document.querySelectorAll(`input[data-op="${op}"][data-bound]`)];
+      const [min, max] = fields.map((f) => f.valueAsNumber);
+      ops[op] = { on, min: isNaN(min) ? 0 : min, max: isNaN(max) ? 0 : max };
+      if (on) {
+        anyOn = true;
+        if (!fields.every((f) => f.value && f.validity.valid) || min > max || (op === "div" && min < 1)) valid = false;
+      }
+    }
+    const durBtn = document.querySelector("#durationPills button.selected");
+    const durationSec = durBtn ? parseInt(durBtn.dataset.dur, 10) : 120;
+    return { ops, durationSec, anyOn, valid };
+  }
+
+  function applyConfig(cfg) {
+    for (const op of OPS) {
+      if (!cfg.ops[op]) continue;
+      document.querySelector('input[type="checkbox"][data-op="' + op + '"]').checked = !!cfg.ops[op].on;
+      document.querySelector('input[data-op="' + op + '"][data-bound="min"]').value = cfg.ops[op].min;
+      document.querySelector('input[data-op="' + op + '"][data-bound="max"]').value = cfg.ops[op].max;
+    }
+    document.querySelectorAll("#durationPills button").forEach((b) => {
+      const selected = Number(b.dataset.dur) === cfg.durationSec;
+      b.classList.toggle("selected", selected);
+      b.setAttribute("aria-pressed", String(selected));
+    });
+  }
+
+  const ZETAMAC_DEFAULTS = {
+    durationSec: 120,
+    ops: {
+      add: { on: true, min: 2, max: 100 },
+      sub: { on: true, min: 2, max: 100 },
+      mul: { on: true, min: 2, max: 12 },
+      div: { on: true, min: 2, max: 12 },
+    },
+  };
+
+  $("presetZetamac").addEventListener("click", () => {
+    applyConfig(ZETAMAC_DEFAULTS);
+    toast("Zetamac defaults loaded");
+  });
+
+  $("durationPills").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    applyConfig({ops: {}, durationSec: Number(btn.dataset.dur)});
+  });
+
+  /* ---------- question generation ---------- */
+  function randInt(min, max) {
+    return min + Math.floor(Math.random() * (max - min + 1));
+  }
+
+  function makeQuestion(cfg) {
+    const active = OPS.filter((op) => cfg.ops[op].on);
+    const op = active[randInt(0, active.length - 1)];
+    const { min, max } = cfg.ops[op];
+    let a, b, answer;
+    if (op === "add") {
+      a = randInt(min, max);
+      b = randInt(min, max);
+      answer = a + b;
+    } else if (op === "sub") {
+      a = randInt(min, max);
+      b = randInt(min, max);
+      answer = a;
+      a += b;
+    } else if (op === "mul") {
+      a = randInt(min, max);
+      b = randInt(2, 100);
+      answer = a * b;
+    } else {
+      b = randInt(min, max);          // divisor
+      answer = randInt(2, 100); // quotient
+      a = b * answer;                 // dividend
+    }
+    return { a, op, b, answer };
+  }
+
+  function questionText(q) {
+    return q.a + " " + A.OP_LABEL[q.op] + " " + q.b;
+  }
+
+  /* ---------- drill engine ---------- */
+  const drill = {
+    cfg: null,
+    current: null,
+    questionStart: 0,
+    endAt: 0,
+    timerId: null,
+    answers: [],
+    errorsOnCurrent: 0,
+    score: 0,
+    streak: 0,
+    running: false,
+  };
+
+  function startDrill(cfg) {
+    if (drill.running || !cfg.valid || !cfg.anyOn) return;
+    drill.startedAt = new Date().toISOString();
+    drill.startedMs = performance.now();
+    drill.cfg = cfg;
+    drill.answers = [];
+    drill.score = 0;
+    drill.streak = 0;
+    drill.running = true;
+    drill.endAt = performance.now() + cfg.durationSec * 1000;
+    $("liveScore").textContent = "0";
+    $("streakLine").textContent = "";
+    $("numpad").hidden = !isTouch;
+    $("brandHome").disabled = $("navStats").disabled = true;
+    showScreen("drill");
+    nextQuestion();
+    tickTimer();
+    drill.timerId = setInterval(tickTimer, 100);
+    const input = $("answerInput");
+    if (isTouch) input.inputMode = "none";
+    input.focus({preventScroll: true});
+  }
+
+  function nextQuestion() {
+    drill.current = makeQuestion(drill.cfg);
+    drill.errorsOnCurrent = 0;
+    drill.questionStart = performance.now();
+    const qEl = $("questionText");
+    qEl.textContent = questionText(drill.current);
+    qEl.classList.remove("pop");
+    void qEl.offsetWidth;
+    qEl.classList.add("pop");
+    const input = $("answerInput");
+    input.value = "";
+  }
+
+  function tickTimer() {
+    const remainMs = Math.max(0, drill.endAt - performance.now());
+    const totalMs = drill.cfg.durationSec * 1000;
+    const s = Math.ceil(remainMs / 1000);
+    $("timerText").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    const fill = $("timerFill");
+    fill.style.width = (remainMs / totalMs) * 100 + "%";
+    fill.classList.toggle("low", remainMs < 10000);
+    if (remainMs <= 0) finishDrill(false);
+  }
+
+  function logCurrent(correct) {
+    drill.answers.push({
+      a: drill.current.a,
+      op: drill.current.op,
+      b: drill.current.b,
+      answer: drill.current.answer,
+      correct,
+      timeMs: Math.max(0, performance.now() - drill.questionStart),
+      errors: drill.errorsOnCurrent,
+    });
+  }
+
+  function submitAnswer(raw) {
+    if (!drill.running) return;
+    if (performance.now() >= drill.endAt) { finishDrill(false); return; }
+    if (!/^\d+$/.test(raw.trim())) return;
+    const val = Number(raw);
+    if (val === drill.current.answer) {
+      logCurrent(true);
+      drill.score += 1;
+      drill.streak += 1;
+      $("liveScore").textContent = String(drill.score);
+      $("streakLine").textContent = drill.streak >= 5 ? drill.streak + " in a row" : "";
+      nextQuestion();
+    } else {
+      drill.errorsOnCurrent += 1;
+      drill.streak = 0;
+      $("streakLine").textContent = "Not quite. Try again.";
+      const input = $("answerInput");
+      input.classList.remove("shake");
+      void input.offsetWidth;
+      input.classList.add("shake");
+      input.value = "";
+    }
+  }
+
+  function finishDrill(endedEarly) {
+    if (!drill.running) return;
+    drill.running = false;
+    $("brandHome").disabled = $("navStats").disabled = false;
+    clearInterval(drill.timerId);
+
+    // Log the in-flight question as missed if the clock killed it mid-answer.
+    if (drill.errorsOnCurrent > 0 || $("answerInput").value !== "") {
+      logCurrent(false);
+    }
+
+    const session = {
+      id: "s" + Date.now(),
+      startedAt: drill.startedAt,
+      durationSec: drill.cfg.durationSec,
+      config: drill.cfg,
+      answers: drill.answers,
+      score: drill.score,
+      endedEarly,
+      elapsedSec: endedEarly ? Math.max(1, Math.round((performance.now() - drill.startedMs) / 1000)) : drill.cfg.durationSec,
+    };
+
+    const sessions = loadSessions();
+    const comparableBest = bestForConfig(sessions, session);
+    session.isPersonalBest = !endedEarly && comparableBest !== null && session.score > comparableBest;
+    sessions.push(session);
+    saveSessions(sessions);
+    renderResults(session, sessions);
+    showScreen("results");
+  }
+
+  /* Personal best compares like-for-like: same duration and same active operations. */
+  function bestForConfig(sessions, session) {
+    const key = (run) => OPS.filter((op) => run.config.ops[op].on).map((op) => {
+      const {min, max} = run.config.ops[op];
+      return `${op}:${min}:${max}`;
+    }).join(",");
+    let best = null;
+    for (const s of sessions) {
+      if (s.endedEarly || s.durationSec !== session.durationSec || key(s) !== key(session)) continue;
+      if (best === null || s.score > best) best = s.score;
+    }
+    return best;
+  }
+
+  /* ---------- results ---------- */
+  function renderResults(session, sessions) {
+    const attempted = session.answers.length;
+    const correctCount = session.answers.filter((a) => a.correct && !a.errors).length;
+    const accuracy = attempted ? correctCount / attempted : 0;
+    const times = session.answers.filter((a) => a.correct).map((a) => a.timeMs);
+
+    $("finalScore").textContent = String(session.score);
+    $("finalScoreSub").textContent =
+      attempted + " question" + (attempted === 1 ? "" : "s") + " attempted in " + session.elapsedSec + "s" + (session.endedEarly ? " · ended early" : "");
+    $("pbBadge").hidden = !session.isPersonalBest || sessions.length < 2;
+
+    const cards = [
+      { label: "First-try accuracy", value: attempted ? Math.round(accuracy * 100) + "%" : "-", cls: accuracy >= 0.9 ? "good" : accuracy < 0.7 ? "bad" : "" },
+      { label: "Avg per answer", value: times.length ? A.fmtTime(A.mean(times)) : "-" },
+      { label: "Fastest", value: times.length ? A.fmtTime(Math.min.apply(null, times)) : "-" },
+      { label: "Mistakes", value: String(session.answers.reduce((n, a) => n + a.errors, 0)), cls: session.answers.some((a) => a.errors) ? "bad" : "good" },
+    ];
+    $("resultCards").innerHTML = cards.map((c) =>
+      '<div class="stat-card"><div class="sc-label">' + c.label + '</div><div class="sc-value ' + c.cls + '">' + c.value + "</div></div>"
+    ).join("");
+
+    renderOpTable($("opBreakdown"), A.groupStats(session.answers, (a) => a.op, (a) => A.OP_NAME[a.op]));
+
+    const bandGroups = A.groupStats(session.answers, A.bandKeyOf, A.bandLabelOf);
+    $("bandCard").hidden = bandGroups.length < 2;
+    renderOpTable($("bandBreakdown"), bandGroups);
+
+    const slowest = session.answers.slice().sort((x, y) => y.timeMs - x.timeMs).slice(0, 5);
+    $("slowCard").hidden = slowest.length === 0;
+    $("slowList").innerHTML = slowest.map((a) =>
+      "<li><span>" + questionText(a) + " = " + a.answer +
+      (a.correct ? "" : ' <span class="slow-missed">missed</span>') +
+      '</span><span class="slow-time">' + A.fmtTime(a.timeMs) + "</span></li>"
+    ).join("");
+
+    const rec = A.recommend(sessions);
+    $("recommendCard").hidden = !rec;
+    if (rec) {
+      $("recommendText").textContent = rec.text;
+      $("recommendStart").onclick = () => {
+        if (rec.op) {
+          const cfg = JSON.parse(JSON.stringify(session.config));
+          for (const op of OPS) cfg.ops[op].on = op === rec.op;
+          cfg.durationSec = 60;
+          applyConfig(cfg);
+        }
+        startDrill(readConfig());
+      };
+    }
+  }
+
+  function renderOpTable(table, groups) {
+    groups.sort((x, y) => x.label.localeCompare(y.label));
+    let html = "<tr><th></th><th class='num'>Solved</th><th class='num'>Accuracy</th><th class='num'>Median time</th></tr>";
+    for (const g of groups) {
+      const pct = g.total ? Math.round(g.accuracy * 100) : 0;
+      const cls = pct >= 90 ? "good" : pct >= 70 ? "mid" : "bad";
+      html += "<tr><td>" + g.label + "</td><td class='num'>" + g.correct + "/" + g.total +
+        "</td><td class='num accuracy-cell " + cls + "'>" + pct + "%" +
+        "</td><td class='num'>" + (g.medianTime ? A.fmtTime(g.medianTime) : "-") + "</td></tr>";
+    }
+    table.innerHTML = html;
+  }
+
+  $("shareBtn").addEventListener("click", async () => {
+    const score = $("finalScore").textContent;
+    const sub = $("finalScoreSub").textContent;
+    const acc = $("resultCards").querySelector(".sc-value");
+    const text = "QuantSprint: scored " + score + " (" + sub + ", accuracy " + (acc ? acc.textContent : "-") + ").";
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+        toast("Score copied to clipboard");
+      } else window.prompt("Copy your score summary:", text);
+    } catch (e) {
+      if (e.name !== "AbortError") window.prompt("Copy your score summary:", text);
+    }
+  });
+
+  $("againBtn").addEventListener("click", () => startDrill(readConfig()));
+  $("changeSetupBtn").addEventListener("click", () => showScreen("home"));
+
+  /* ---------- stats screen ---------- */
+  function renderStats() {
+    const sessions = loadSessions();
+    $("statsEmpty").hidden = sessions.length > 0;
+    $("statsContent").hidden = sessions.length === 0;
+    if (!sessions.length) return;
+
+    const answers = A.allAnswers(sessions);
+    const correctCount = answers.filter((a) => a.correct && !a.errors).length;
+    const accuracy = answers.length ? correctCount / answers.length : 0;
+    const best = bestForConfig(sessions, {config: ZETAMAC_DEFAULTS, durationSec: 120});
+    const overallMedian = A.overallMedianTime(sessions);
+
+    const cards = [
+      { label: "Sessions", value: String(sessions.length) },
+      { label: "Default setup best", value: best === null ? "—" : String(best) },
+      { label: "First-try accuracy", value: Math.round(accuracy * 100) + "%", cls: accuracy >= 0.9 ? "good" : accuracy < 0.7 ? "bad" : "" },
+      { label: "Median per answer", value: overallMedian ? A.fmtTime(overallMedian) : "-" },
+    ];
+    $("statsCards").innerHTML = cards.map((c) =>
+      '<div class="stat-card"><div class="sc-label">' + c.label + '</div><div class="sc-value ' + (c.cls || "") + '">' + c.value + "</div></div>"
+    ).join("");
+
+    const completedDefaults = sessions.filter((s) => !s.endedEarly && s.durationSec === 120 && OPS.every((op) => {
+      const x = s.config.ops[op], y = ZETAMAC_DEFAULTS.ops[op];
+      return x.on && x.min === y.min && x.max === y.max;
+    }));
+    $("historyChart").hidden = !completedDefaults.length;
+    $("historyText").textContent = completedDefaults.length ? completedDefaults.slice(-30).map((s) => s.score).join(" · ") : "Complete a 120-second default drill to start this chart.";
+    if (completedDefaults.length) A.drawHistory($("historyChart"), completedDefaults);
+
+    const opStats = A.groupStats(answers, (a) => a.op, (a) => A.OP_NAME[a.op]);
+    A.drawOpBars($("opChart"), opStats);
+    renderOpTable($("opStatsTable"), opStats);
+
+    const weak = A.weaknessRanked(A.groupStats(answers, A.bandKeyOf, A.bandLabelOf), overallMedian, 4).slice(0, 5);
+    $("weakCard").hidden = weak.length === 0;
+    let html = "<tr><th>Pattern</th><th class='num'>Attempts</th><th class='num'>Accuracy</th><th class='num'>Median time</th></tr>";
+    for (const g of weak) {
+      html += "<tr><td>" + g.label + "</td><td class='num'>" + g.total +
+        "</td><td class='num accuracy-cell " + (g.accuracy >= 0.9 ? "good" : g.accuracy >= 0.7 ? "mid" : "bad") + "'>" +
+        Math.round(g.accuracy * 100) + "%</td><td class='num'>" + (g.medianTime ? A.fmtTime(g.medianTime) : "-") + "</td></tr>";
+    }
+    $("weakTable").innerHTML = html;
+
+    const recent = sessions.slice(-10).reverse();
+    let rows = "<tr><th>When</th><th class='num'>Score</th><th class='num'>Duration</th><th class='num'>Accuracy</th></tr>";
+    for (const s of recent) {
+      const att = s.answers.length;
+      const ok = s.answers.filter((a) => a.correct && !a.errors).length;
+      const when = new Date(s.startedAt);
+      rows += "<tr><td>" + when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " +
+        when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) +
+        "</td><td class='num'>" + s.score + "</td><td class='num'>" + (s.elapsedSec || s.durationSec) + "s" + (s.endedEarly ? "*" : "") + "</td><td class='num'>" +
+        (att ? Math.round((ok / att) * 100) : 0) + "%</td></tr>";
+    }
+    $("sessionTable").innerHTML = rows;
+  }
+
+  $("clearStatsBtn").addEventListener("click", () => {
+    if (window.confirm("Delete every saved session? This cannot be undone.")) {
+      try { localStorage.removeItem(STORE_KEY); } catch {}
+      memorySessions = [];
+      renderStats();
+      renderHomeMeta();
+      toast("Stats cleared");
+    }
+  });
+
+  /* ---------- home meta ---------- */
+  function renderHomeMeta() {
+    const sessions = loadSessions();
+    $("homeSessions").hidden = sessions.length === 0;
+    $("homeBest").hidden = sessions.length === 0;
+    if (!sessions.length) return;
+    $("homeSessionsValue").textContent = String(sessions.length);
+    const best = bestForConfig(sessions, {config: ZETAMAC_DEFAULTS, durationSec: 120});
+    $("homeBest").hidden = best === null;
+    $("homeBestValue").textContent = String(best ?? "");
+  }
+
+  /* ---------- input handling ---------- */
+  const answerInput = $("answerInput");
+
+  answerInput.addEventListener("input", () => {
+    const v = answerInput.value;
+    if (!drill.running) return;
+    if (drill.current && /^-?\d+$/.test(v.trim()) && parseInt(v, 10) === drill.current.answer) {
+      submitAnswer(v);
+    }
+  });
+
+  answerInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submitAnswer(answerInput.value);
+    }
+  });
+
+  $("numpad").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || !drill.running) return;
+    const key = btn.dataset.key;
+    if (key === "back") {
+      answerInput.value = answerInput.value.slice(0, -1);
+    } else if (key === "submit") {
+      submitAnswer(answerInput.value);
+      return;
+    } else {
+      answerInput.value += key;
+    }
+    answerInput.dispatchEvent(new Event("input"));
+  });
+
+  $("endEarlyBtn").addEventListener("click", () => finishDrill(true));
+
+  /* ---------- global keys & nav ---------- */
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const onHome = screens.home.classList.contains("active");
+    const onResults = screens.results.classList.contains("active");
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (e.defaultPrevented || ["input", "button", "a", "textarea", "select"].includes(tag)) return;
+    if (onHome) { e.preventDefault(); tryStart(); }
+    else if (onResults) { e.preventDefault(); startDrill(readConfig()); }
+  });
+
+  function tryStart() {
+    const cfg = readConfig();
+    const ok = cfg.anyOn && cfg.valid;
+    $("configError").hidden = ok;
+    if (ok) startDrill(cfg);
+  }
+
+  $("startBtn").addEventListener("click", tryStart);
+  $("emptyStartBtn").addEventListener("click", () => showScreen("home"));
+  $("navStats").addEventListener("click", () => showScreen("stats"));
+  $("brandHome").addEventListener("click", () => showScreen("home"));
+
+  applyConfig(ZETAMAC_DEFAULTS);
+  renderHomeMeta();
+})();
+
+</script>
+</body>
+</html>
