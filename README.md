@@ -31,3 +31,11 @@ Open `index.html` or serve the directory with `python3 -m http.server 8000` and 
 ## Roadmap
 
 See the repository's Issues tab for proposed practice modules. QuantSprint is an independent practice project and is not affiliated with Zetamac or any trading firm.
+
+## Test the rules
+
+```sh
+node --test drill-rules.test.cjs
+```
+
+The tests check whether the daily set is repeatable and duplicate-free, whether streak protection resets on Monday UTC, and whether focused practice respects the requested number of digits. They also check that retrying a question does not count as first-try correct.
